@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f8f2">
+  <meta name="description" content="Get an AI-assisted suggestion for possible plant leaf diseases.">
+  <title>LeafCare | Plant health assistant</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20100%20100%22%3E%3Ctext%20y=%22.9em%22%20font-size=%2290%22%3E🌿%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/ort.min.js"></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main class="page-shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="LeafCare home">
+        <span class="brand-mark" aria-hidden="true">✿</span>
+        <span>LeafCare</span>
+      </a>
+      <button class="language-toggle" id="language-toggle" type="button" aria-label="Switch to Urdu">
+        اردو
+      </button>
+    </header>
+
+    <section class="hero" aria-labelledby="page-title">
+      <p class="eyebrow" data-i18n="eyebrow">PLANT HEALTH ASSISTANT</p>
+      <h1 id="page-title" data-i18n="title">A little help for a healthier plant.</h1>
+      <p class="hero-copy" data-i18n="intro">Share a clear photo of a leaf and get an AI-powered suggestion in seconds.</p>
+    </section>
+
+    <section class="about-panel" id="about-panel">
+      <button
+        class="about-toggle"
+        id="about-toggle"
+        type="button"
+        aria-expanded="false"
+        aria-controls="about-panel-content">
+        <span data-i18n="aboutAppTitle">About this app</span>
+        <svg class="about-chevron" viewBox="0 0 20 20" aria-hidden="true">
+          <path d="m5 7.5 5 5 5-5" />
+        </svg>
+      </button>
+      <div
+        class="about-panel-content"
+        id="about-panel-content"
+        aria-hidden="true"
+        inert>
+        <div class="about-panel-inner">
+          <div class="about-copy" data-about-language="en" lang="en">
+            <ul>
+              <li>This project was built as a class assignment.</li>
+              <li>The model was trained on the PlantVillage dataset (New Plant Diseases Dataset, augmented) using MobileNetV2.</li>
+              <li>It recognizes 38 classes across 14 crops, including healthy and diseased leaves.</li>
+              <li>Validation accuracy is about 99.87%, but this is measured on images from the same dataset.</li>
+              <li>The model is MobileNetV2, a small and fast network (about 9 MB), so it runs directly in the browser on free hosting. Larger models would be too big for free deployment.</li>
+              <li>It works best on clear, well-lit photos of a single leaf on a plain background.</li>
+              <li>Photos from real fields, Google images, or AI-generated pictures can give wrong results.</li>
+              <li>Low confidence means the model is unsure. Do not treat any prediction as a medical or agricultural diagnosis; consult an expert.</li>
+            </ul>
+          </div>
+          <div class="about-copy" data-about-language="ur" lang="ur" dir="rtl" hidden>
+            <ul>
+              <li>یہ منصوبہ کلاس اسائنمنٹ کے طور پر بنایا گیا تھا۔</li>
+              <li>اس ماڈل کو PlantVillage ڈیٹاسیٹ (New Plant Diseases Dataset، augmented) پر MobileNetV2 استعمال کرتے ہوئے تربیت دی گئی۔</li>
+              <li>یہ 14 فصلوں کی 38 اقسام پہچانتا ہے، جن میں صحت مند اور بیمار پتے شامل ہیں۔</li>
+              <li>توثیق کی درستگی تقریباً 99.87٪ ہے، لیکن یہ اسی ڈیٹاسیٹ کی تصاویر پر ناپی گئی ہے۔</li>
+              <li>یہ ماڈل MobileNetV2 ہے، ایک چھوٹا اور تیز نیٹ ورک (تقریباً 9 MB)، اس لیے یہ مفت ہوسٹنگ پر براہ راست براؤزر میں چلتا ہے۔ بڑے ماڈل مفت تعیناتی کے لیے بہت بڑے ہوں گے۔</li>
+              <li>یہ سادہ پس منظر پر ایک پتے کی صاف اور اچھی روشنی میں لی گئی تصاویر پر بہترین کام کرتا ہے۔</li>
+              <li>حقیقی کھیتوں، Google تصاویر یا AI سے تیار کردہ تصاویر کے نتائج غلط ہو سکتے ہیں۔</li>
+              <li>کم اعتماد کا مطلب ہے کہ ماڈل غیر یقینی ہے۔ کسی بھی پیش گوئی کو طبی یا زرعی تشخیص نہ سمجھیں؛ کسی ماہر سے مشورہ کریں۔</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="workspace" aria-label="Plant image diagnosis">
+      <div class="upload-card">
+        <div class="card-heading">
+          <div>
+            <h2 data-i18n="uploadTitle">Add a leaf photo</h2>
+            <p data-i18n="uploadHint">For best results, use a well-lit photo of one leaf.</p>
+          </div>
+          <span class="step-badge" aria-hidden="true">01</span>
+        </div>
+
+        <label class="dropzone" id="dropzone" for="image-input">
+          <input id="image-input" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png">
+          <span class="upload-icon" aria-hidden="true">
+            <svg viewBox="0 0 48 48" role="presentation">
+              <path d="M24 32V9m0 0-8 8m8-8 8 8M9 29v8a3 3 0 0 0 3 3h24a3 3 0 0 0 3-3v-8" />
+            </svg>
+          </span>
+          <span class="drop-title" data-i18n="dropTitle">Drop your image here</span>
+          <span class="drop-subtitle" data-i18n="dropSubtitle">or choose a file from your device</span>
+          <span class="file-types" data-i18n="fileTypes">JPG, JPEG or PNG</span>
+          <span class="browse-button" data-i18n="browse">Choose image</span>
+        </label>
+
+        <div class="preview-wrap" id="preview-wrap" hidden>
+          <img id="image-preview" alt="Selected leaf preview">
+          <div class="preview-caption">
+            <span class="preview-name" id="preview-name"></span>
+            <button type="button" id="remove-image" class="text-button" data-i18n="remove">Remove</button>
+          </div>
+        </div>
+
+        <button class="analyze-button" id="analyze-button" type="button" disabled>
+          <span data-i18n="analyze">Analyze leaf</span>
+          <span aria-hidden="true">↗</span>
+        </button>
+        <p class="model-status" id="model-status" role="status" aria-live="polite" data-i18n="loading">
+          Preparing the plant model…
+        </p>
+      </div>
+
+      <aside class="result-card" aria-live="polite">
+        <div class="card-heading result-heading">
+          <div>
+            <h2 data-i18n="resultTitle">Your suggestions</h2>
+            <p data-i18n="resultHint">The three closest matches will appear here.</p>
+          </div>
+          <span class="step-badge" aria-hidden="true">02</span>
+        </div>
+        <div class="result-content" id="result-content">
+          <div class="empty-state" id="empty-state">
+            <span class="leaf-art" aria-hidden="true">❧</span>
+            <p data-i18n="empty">Your results will appear after you add a photo.</p>
+          </div>
+          <div class="predictions" id="predictions" hidden></div>
+          <p class="confidence-warning" id="confidence-warning" data-i18n="lowConfidence" role="status" aria-live="polite" hidden></p>
+          <p class="result-message" id="result-message" role="status" hidden></p>
+        </div>
+        <div class="disclaimer">
+          <span class="info-icon" aria-hidden="true">i</span>
+          <p data-i18n="disclaimer">This is a suggestion only and is not a substitute for advice from a plant-care expert.</p>
+        </div>
+      </aside>
+    </section>
+
+    <footer class="footer">
+      <span data-i18n="footer">Made to help you care for what grows.</span>
+      <span class="footer-dot" aria-hidden="true">•</span>
+      <span data-i18n="localNote">Your photo stays on this device.</span>
+    </footer>
+  </main>
+</body>
+</html>
